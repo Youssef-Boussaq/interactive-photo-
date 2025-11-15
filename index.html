@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Galerie photo interactive et accessible</title>
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+    }
+    body {
+      margin: 0;
+      padding: 1rem;
+      line-height: 1.4;
+      background: #f6f7f9;
+      color: #111;
+    }
+    header {
+      max-width: 900px;
+      margin: 0 auto 1rem;
+    }
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    figure {
+      background: white;
+      padding: 0.5rem;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.08);
+      overflow: hidden;
+      transition: transform 0.2s ease;
+    }
+    figure:hover {
+      transform: scale(1.02);
+    }
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 6px;
+    }
+    figcaption {
+      padding: 0.5rem 0;
+      font-size: 0.95rem;
+      text-align: center;
+    }
+    .highlight {
+      outline: 3px solid #0a7;
+      outline-offset: 4px;
+    }
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,.6);
+    }
+    .modal.open {
+      display: flex;
+    }
+    .modal img {
+      max-width: 90%;
+      max-height: 80%;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+    .controls {
+      display: flex;
+      justify-content: center;
+      margin-top: .5rem;
+    }
+    button {
+      cursor: pointer;
+      background: #0a7;
+      color: white;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body onload="initGallery()">
+  <header>
+    <h1>Galerie photo interactive et accessible</h1>
+    <p>Utilisez la souris ou le clavier (Tab, Entrée/Espace, Échap) pour naviguer dans la galerie.</p>
+  </header>
+
+  <main>
+    <h2>Mes 6 photos favorites</h2>
+
+    <section class="grid" id="gallery">
+      <figure data-id="1">
+        <img src="https://picsum.photos/id/1015/800/600" alt="Côte rocheuse au coucher du soleil, avec des vagues contre les rochers.">
+        <figcaption>Rochers au coucher du soleil — côte sauvage.</figcaption>
+      </figure>
+
+      <figure data-id="2">
+        <img src="https://picsum.photos/id/1025/800/600" alt="Gros plan sur un chien brun qui regarde l'objectif.">
+        <figcaption>Portrait d'un chien curieux.</figcaption>
+      </figure>
+
+      <figure data-id="3">
+        <img src="https://picsum.photos/id/1035/800/600" alt="Chaise vide sur une plage de sable sous un ciel nuageux.">
+        <figcaption>Pause sur la plage — chaise solitaire.</figcaption>
+      </figure>
+
+      <figure data-id="4">
+        <img src="https://picsum.photos/id/1043/800/600" alt="Fleur violette en gros plan avec des gouttes d'eau.">
+        <figcaption>Gouttes sur une fleur violette.</figcaption>
+      </figure>
+
+      <figure data-id="5">
+        <img src="https://picsum.photos/id/1056/800/600" alt="Ruelle pavée d'une vieille ville avec des lampadaires.">
+        <figcaption>Ruelle d'une vieille ville européenne.</figcaption>
+      </figure>
+
+      <figure data-id="6">
+        <img src="https://picsum.photos/id/1069/800/600" alt="Montagnes enneigées sous un ciel bleu clair.">
+        <figcaption>Montagnes enneigées par une journée claire.</figcaption>
+      </figure>
+    </section>
+
+    <div id="modal" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+      <div>
+        <img id="modalImg" src="" alt="">
+        <div class="controls">
+          <button id="closeBtn" aria-label="Fermer la vue agrandie">Fermer (Échap)</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Fonction appelée au chargement de la page
+    function initGallery() {
+      console.log("initGallery: onload déclenché");
+      addTabindex();
+      attachListeners();
+    }
+
+    // Ajoute un tabindex à chaque figure
+    function addTabindex() {
+      const figures = document.querySelectorAll("#gallery figure");
+      for (let i = 0; i < figures.length; i++) {
+        const fig = figures[i];
+        if (!fig.hasAttribute("tabindex")) {
+          fig.setAttribute("tabindex", "0");
+        }
+        const caption = fig.querySelector("figcaption");
+        if (caption && !fig.hasAttribute("aria-describedby")) {
+          const id = "cap-" + fig.dataset.id;
+          caption.id = id;
+          fig.setAttribute("aria-describedby", id);
+        }
+      }
+      console.log("addTabindex: tabindex ajouté à", figures.length, "figures");
+    }
+
+    // Attache les écouteurs d'événements
+    function attachListeners() {
+      const figures = document.querySelectorAll("#gallery figure");
+      figures.forEach(fig => {
+        // Souris
+        fig.addEventListener("mouseover", () => { fig.classList.add("highlight"); });
+        fig.addEventListener("mouseleave", () => { fig.classList.remove("highlight"); });
+
+        // Clavier (focus)
+        fig.addEventListener("focus", () => {
+          console.log("focus sur figure", fig.dataset.id);
+          fig.classList.add("highlight");
+        });
+        fig.addEventListener("blur", () => {
+          console.log("blur sur figure", fig.dataset.id);
+          fig.classList.remove("highlight");
+        });
+
+        // Click ou activation clavier
+        fig.addEventListener("click", () => { openModalWithFigure(fig); });
+        fig.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openModalWithFigure(fig);
+          }
+        });
+      });
+
+      // Contrôles du modal
+      const modal = document.getElementById("modal");
+      const closeBtn = document.getElementById("closeBtn");
+      closeBtn.addEventListener("click", closeModal);
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) closeModal();
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeModal();
+      });
+    }
+
+    // Ouvre le modal avec l'image sélectionnée
+    function openModalWithFigure(fig) {
+      const img = fig.querySelector("img");
+      const modal = document.getElementById("modal");
+      const modalImg = document.getElementById("modalImg");
+      modalImg.src = img.src;
+      modalImg.alt = img.alt || "";
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+      document.getElementById("closeBtn").focus();
+    }
+
+    // Ferme le modal
+    function closeModal() {
+      const modal = document.getElementById("modal");
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+    }
+  </script>
+</body>
+</html>
